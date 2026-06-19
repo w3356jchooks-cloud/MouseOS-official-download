@@ -26,10 +26,27 @@ fi
 # Update Termux package records cleanly
 pkg update -y
 
-# Core Dependencies Array
-dependencies=(python nodejs git curl wget)
+# Subscribe to the X11 repository if not already done
+if [ ! -f "$PREFIX/etc/apt/sources.list.d/x11.list" ]; then
+    echo "[*] Enabling Termux X11 repository..."
+    pkg install x11-repo -y
+fi
+
+# Core Dependencies Array (Now including XFCE4 and X11 graphics)
+dependencies=(
+    python 
+    nodejs 
+    git 
+    curl 
+    wget 
+    xfce4 
+    xfce4-goodies 
+    termux-x11-ximages 
+    virglrenderer-android
+)
+
 for pkg in "${dependencies[@]}"; do
-    if ! command -v "$pkg" &> /dev/null; then
+    if ! command -v "$pkg" &> /dev/null && ! pkg list-installed "$pkg" &> /dev/null; then
         echo "[*] Installing missing core dependency: $pkg..."
         pkg install "$pkg" -y
     else
@@ -79,10 +96,13 @@ if ! grep -q "alias mouseos=" "$BASHRC"; then
     echo "[*] Global 'mouseos' command shortcut added to profile."
 fi
 
-# Create a quick execution launcher script inside the main folder
+# Create an upgraded quick execution launcher script that handles X11 display linkage
 cat << 'EOF' > "$TARGET_DIR/start.sh"
 #!/usr/bin/env bash
 cd "$(dirname "$0")"
+# Export standard display configurations for X11/XFCE
+export DISPLAY=:1
+export PULSE_SERVER=127.0.0.1
 python main.py
 EOF
 chmod +x "$TARGET_DIR/start.sh"
